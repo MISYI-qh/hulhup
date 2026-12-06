@@ -1,0 +1,24 @@
+# Menerbitkan layanan auth Rust (hulhup-auth) saja, tanpa membangun APK/web.
+name: deploy-auth
+on: workflow_dispatch
+concurrency:
+  group: deploy-auth
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VT: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_g0lqw9osK7s0XhtaYgq8ausr
+      VERCEL_PROJECT_ID: prj_qLLdozGCMjvDx9oETcmXdeuZbWZd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MISYI-qh/hulhup-new-nih
+          token: ${{ secrets.SRC_TOKEN || github.token }}
+          path: src
+          persist-credentials: false
+      - name: Terbitkan auth Rust ke Vercel (hulhup-auth)
+        if: ${{ env.VT != '' }}
+        working-directory: src/backend/auth-rs
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VT"
