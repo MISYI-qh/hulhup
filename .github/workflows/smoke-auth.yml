@@ -1,0 +1,23 @@
+# Uji langsung ke API produksi: daftar, login, salah sandi, lupa sandi, kode salah. Akun uji bernama smk*.
+name: smoke-auth
+on: workflow_dispatch
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Uji alur auth
+        run: |
+          set -u
+          API=https://hulhup-api.vercel.app
+          U=smk$(date +%s)
+          post() { curl -s -m 40 -o /tmp/o -w '%{http_code}' -X POST "$API$1" -H 'content-type: application/json' -H 'x-device: smoke' -d "$2"; }
+          show() { echo "$1 -> HTTP $2 $(head -c 160 /tmp/o | sed -E 's/"token":"[^"]*"/"token":"***"/; s/"recovery":"[^"]*"/"recovery":"***"/')"; }
+          c=$(post /register "{\"name\":\"Smoke\",\"username\":\"$U\",\"password\":\"rahasia1\",\"birth\":\"2000-01-01\",\"email\":\"$U@mail.test\"}"); show daftar $c
+          c=$(post /register "{\"name\":\"Smoke\",\"username\":\"$U\",\"password\":\"rahasia1\",\"birth\":\"2000-01-01\",\"email\":\"x$U@mail.test\"}"); show daftar-ulang $c
+          c=$(post /register "{\"name\":\"Smoke\",\"username\":\"y$U\",\"password\":\"rahasia1\",\"birth\":\"2020-01-01\",\"email\":\"y$U@mail.test\"}"); show terlalu-muda $c
+          c=$(post /login "{\"username\":\"$U\",\"password\":\"rahasia1\"}"); show login-benar $c
+          c=$(post /login "{\"username\":\"$U\",\"password\":\"salah123\"}"); show login-salah $c
+          c=$(post /login "{\"username\":\"$U@mail.test\",\"password\":\"rahasia1\"}"); show login-email $c
+          c=$(post /password/forgot "{\"id\":\"tidak-ada-$U\"}"); show lupa-akun-tak-ada $c
+          c=$(post /password/reset "{\"id\":\"$U\",\"code\":\"000000\",\"new\":\"baru1234\"}"); show reset-kode-salah $c
+          echo "AKUN_UJI=$U"
