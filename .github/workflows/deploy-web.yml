@@ -66,6 +66,19 @@ jobs:
         working-directory: src/web
         run: |
           npx --yes vercel@latest deploy --prod --yes --token "$VT"
+      - name: Pasang kunci enkripsi (sekali saja, tidak pernah ditimpa)
+        if: ${{ env.VT != '' }}
+        working-directory: src/backend/api
+        env:
+          VERCEL_PROJECT_ID: prj_9N0lGmoRxIzUSkCYOMBTEFOnytI3
+        run: |
+          set -euo pipefail
+          LIST=$(npx --yes vercel@latest env ls production --token "$VT" 2>&1)
+          if grep -q HULHUP_KUNCI <<<"$LIST"; then echo "Kunci sudah ada, tidak diubah."; exit 0; fi
+          K=$(openssl rand -base64 96 | tr -d '\n')
+          echo "::add-mask::$K"
+          printf '%s' "$K" | npx --yes vercel@latest env add HULHUP_KUNCI production --token "$VT"
+          echo "Kunci baru dipasang."
       - name: Terbitkan API ke Vercel (hulhup-api)
         if: ${{ env.VT != '' }}
         working-directory: src/backend/api
