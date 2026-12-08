@@ -19,3 +19,9 @@ jobs:
           c=$(post /login "{\"username\":\"$U\",\"password\":\"salah123\"}"); show login-akun-tak-ada $c
           c=$(post /password/forgot "{\"id\":\"tidak-ada-$U\"}"); show lupa-akun-tak-ada $c
           c=$(post /password/reset "{\"id\":\"$U\",\"code\":\"000000\",\"new\":\"baru1234\"}"); show reset-kode-salah $c
+          c=$(post /auth/google "{\"token\":\"x.y.z\"}"); show google-token-palsu $c
+          c=$(post /auth/google/handoff "{\"token\":\"x.y.z\",\"state\":\"pendek\"}"); show google-handoff-palsu $c
+          c=$(post /auth/google/claim "{\"code\":\"tidak-ada\",\"state\":\"x\"}"); show google-claim-palsu $c
+          c=$(post /logout "{}"); show logout-tanpa-token $c
+          c=$(curl -s -m 40 -o /tmp/o -w '%{http_code}' "$API/me/sessions"); show sesi-tanpa-login $c
+          c=$(curl -s -m 40 -o /tmp/o -w '%{http_code}' "$API/me/google" -H 'authorization: Bearer palsu'); show google-info-token-palsu $c
