@@ -89,7 +89,18 @@ jobs:
               if grep -q '"success":true' <<<"$R"; then echo "Subdomain workers.dev: $n"; break; else echo "Subdomain $n gagal: $R" | cut -c1-200; fi
             done
           fi
+          # D1 di akun milik token ini (id di repo hanya contoh): buat bila belum ada; tanpa izin D1, web tetap terbit tanpa D1.
           npm ci --no-audit --no-fund
+          DBID=$(npx wrangler d1 info hulhup --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).uuid||"")}catch{console.log("")}})' || true)
+          if [ -z "$DBID" ]; then npx wrangler d1 create hulhup --location apac >/dev/null 2>&1 || true; DBID=$(npx wrangler d1 info hulhup --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).uuid||"")}catch{console.log("")}})' || true); fi
+          if [ -n "$DBID" ]; then
+            sed -i "s/709be65c-f268-43bd-9b4f-ebea13023fc4/$DBID/" wrangler.jsonc
+            npx wrangler d1 execute hulhup --remote --command "create table if not exists unduhan (hari text not null, berkas text not null, n integer not null default 0, primary key (hari, berkas))" || true
+            echo "D1 dipakai: $DBID"
+          else
+            node -e 'const f="wrangler.jsonc";const fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/\n  "d1_databases":.*\n/,"\n"))'
+            echo "D1 tidak tersedia untuk token ini; web terbit tanpa D1."
+          fi
           npx opennextjs-cloudflare build
           npx wrangler deploy
       - name: Pasang kunci enkripsi (sekali saja, tidak pernah ditimpa)
