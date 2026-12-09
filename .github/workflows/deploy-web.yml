@@ -79,6 +79,16 @@ jobs:
           # APK 48 MB melebihi batas aset Workers (25 MB): jangan ikut diunggah, arahkan unduhan ke Vercel.
           sed -i "s|ORIGIN = ''|ORIGIN = 'https://hulhup-web.vercel.app'|" app/api/dl/route.ts
           rm -rf public/_f
+          # Daftarkan subdomain workers.dev bila akun belum punya (sekali saja).
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          CUR=$(curl -fsS -H "$H" "$API" || true)
+          if ! grep -q '"subdomain":"[a-z0-9-]' <<<"$CUR"; then
+            for n in hulhup hulhup-app hulhup-web misyi-hulhup; do
+              R=$(curl -sS -X PUT -H "$H" -H 'Content-Type: application/json' -d "{\"subdomain\":\"$n\"}" "$API" || true)
+              if grep -q '"success":true' <<<"$R"; then echo "Subdomain workers.dev: $n"; break; else echo "Subdomain $n gagal: $R" | cut -c1-200; fi
+            done
+          fi
           npm ci --no-audit --no-fund
           npx opennextjs-cloudflare build
           npx wrangler deploy
