@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VT: ${{ secrets.VERCEL_TOKEN }}
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       VERCEL_ORG_ID: team_g0lqw9osK7s0XhtaYgq8ausr
       VERCEL_PROJECT_ID: prj_M5GYnHzGlcU6CosfJ6QXlStxwIpu
     steps:
@@ -66,6 +67,21 @@ jobs:
         working-directory: src/web
         run: |
           npx --yes vercel@latest deploy --prod --yes --token "$VT"
+      - name: Terbitkan web ke Cloudflare Workers (hulhup-web)
+        if: ${{ env.CF_TOKEN != '' }}
+        continue-on-error: true
+        working-directory: src/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # APK 48 MB melebihi batas aset Workers (25 MB): jangan ikut diunggah, arahkan unduhan ke Vercel.
+          sed -i "s|ORIGIN = ''|ORIGIN = 'https://hulhup-web.vercel.app'|" app/api/dl/route.ts
+          rm -rf public/_f
+          npm ci --no-audit --no-fund
+          npx opennextjs-cloudflare build
+          npx wrangler deploy
       - name: Pasang kunci enkripsi (sekali saja, tidak pernah ditimpa)
         if: ${{ env.VT != '' }}
         working-directory: src/backend/api
