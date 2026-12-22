@@ -37,6 +37,9 @@ jobs:
         run: |
           export BUILD=${{ github.run_number }}
           export DL_KEY=$(printf 'dl:%s' "$KEYSTORE_PASSWORD" | sha256sum | cut -c1-32)
+          # sidik jari kunci resmi ditanam di APK: aplikasi menolak jalan bila tanda tangannya bukan ini
+          export CERT_SHA256=$(keytool -list -v -keystore src/tool/hulhup.p12 -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "CERT_SHA256 panjang: ${#CERT_SHA256}"
           gradle -p src/android-native assembleRelease --no-daemon
           ls src/android-native/app/build/outputs/apk/release/
       - name: Siapkan web Next.js
